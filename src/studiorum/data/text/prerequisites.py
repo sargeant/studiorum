@@ -253,7 +253,8 @@ def _named(subrace: bool) -> Callable[[list[Raw], str], str]:
             if subrace and it.get("subrace") is not None:
                 name += f" ({it['subrace']})"
             parts.append(name)
-        return join_conjunct(parts, ", ", " or ")
+        species = " Species" if subrace and style == "one" else ""
+        return join_conjunct(parts, ", ", " or ") + species
 
     return render
 
@@ -332,7 +333,35 @@ def _proficiency(value: list[Raw], style: str) -> str:
                 skills = [f"{{@skill {title_case(s)}}}" for s in prof]
                 plural = "" if len(prof) == 1 else "s"
                 return f"Proficiency in the {join_conjunct(skills, ', ', ' and ')} skill{plural}"
+            case "tool" if prof is True:
+                return "Proficiency with a Tool"
+            case "tool":
+                tools = [title_case(t) for t in prof]
+                return f"Proficiency with {join_conjunct(tools, ', ', ' and ')}"
         raise ValueError(f"Unhandled proficiency type: {kind}")
+
+    if len(value) > 1 and all(len(obj) == 1 for obj in value):
+        for kind in ("weapon", "weaponGroup", "skill", "tool"):
+            profs = [obj.get(kind) for obj in value]
+            if kind in ("skill", "tool"):
+                if not all(isinstance(p, list) and len(p) == 1 for p in profs):
+                    continue
+                names = [title_case(p[0]) for p in profs if isinstance(p, list)]
+            elif not all(isinstance(p, str) for p in profs):
+                continue
+            else:
+                names = [str(p) for p in profs]
+            match kind:
+                case "weapon":
+                    return f"Proficiency with a {join_conjunct(names, ', ', ' or ')} weapon"
+                case "weaponGroup":
+                    groups = [title_case(n) for n in names]
+                    return f"{join_conjunct(groups, ', ', ' or ')} Weapon Proficiency"
+                case "skill":
+                    skills = [f"{{@skill {n}}}" for n in names]
+                    return f"Proficiency in the {join_conjunct(skills, ', ', ' or ')} skill"
+                case _:
+                    return f"Proficiency with {join_conjunct(names, ', ', ' or ')}"
 
     # 5etools joins several kinds in one object as an array, with commas
     parts = [",".join(one(k, v) for k, v in obj.items()) for obj in value]

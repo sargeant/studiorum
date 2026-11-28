@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import mcp.types as mt
+from fastmcp.exceptions import ValidationError as ArgumentError
 from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
 from fastmcp.tools import ToolResult
 from pydantic import ValidationError
@@ -38,11 +39,14 @@ class UnknownArguments(Middleware):
                 )
         try:
             return await call_next(context)
-        except ValidationError as e:
-            # Only the arguments' validation; a model built in a tool is a bug
-            if e.title != f"call[{name}]":
+        except ArgumentError as e:
+            # fastmcp raises this for the arguments' validation only, pydantic's
+            # error as its cause; a model built in a tool is a bug
+            if not isinstance(e.__cause__, ValidationError):
                 raise
-            raise ClientError(f"Bad arguments to {name}. {_problems(e)}") from None
+            raise ClientError(
+                f"Bad arguments to {name}. {_problems(e.__cause__)}"
+            ) from None
 
 
 def _problems(error: ValidationError) -> str:

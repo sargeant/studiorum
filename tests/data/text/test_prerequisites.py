@@ -54,3 +54,23 @@ def test_tags_stay_for_the_renderer() -> None:
 def test_none_is_empty() -> None:
     assert prerequisite_entry(None) == ""
     assert prerequisite_entry([]) == ""
+
+
+def test_tool_proficiencies_are_one_choice() -> None:
+    tools = [
+        {
+            "proficiency": [
+                {"tool": ["calligrapher's supplies"]},
+                {"tool": ["painter's supplies"]},
+            ]
+        }
+    ]
+    assert prerequisite_entry(tools) == (
+        "Prerequisite: Proficiency with Calligrapher's Supplies or Painter's Supplies"
+    )
+
+
+def test_a_2024_race_is_a_species() -> None:
+    human = [{"race": [{"name": "human"}]}]
+    assert prerequisite_entry(human) == "Prerequisite: Human"
+    assert prerequisite_entry(human, style="one") == "Prerequisite: Human Species"

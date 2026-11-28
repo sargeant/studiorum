@@ -275,14 +275,15 @@ def _display_creature_details(creature: Creature) -> None:
     )
 
     # Ability scores
-    abilities = f"""
-[cyan]STR:[/cyan] {creature.strength} ({(creature.strength - DND_ABILITY_BASE) // DND_MODIFIER_DIVISOR:+d})
-[cyan]DEX:[/cyan] {creature.dexterity} ({(creature.dexterity - DND_ABILITY_BASE) // DND_MODIFIER_DIVISOR:+d})
-[cyan]CON:[/cyan] {creature.constitution} ({(creature.constitution - DND_ABILITY_BASE) // DND_MODIFIER_DIVISOR:+d})
-[cyan]INT:[/cyan] {creature.intelligence} ({(creature.intelligence - DND_ABILITY_BASE) // DND_MODIFIER_DIVISOR:+d})
-[cyan]WIS:[/cyan] {creature.wisdom} ({(creature.wisdom - DND_ABILITY_BASE) // DND_MODIFIER_DIVISOR:+d})
-[cyan]CHA:[/cyan] {creature.charisma} ({(creature.charisma - DND_ABILITY_BASE) // DND_MODIFIER_DIVISOR:+d})
-"""
+    abilities = "\n".join(
+        f"[cyan]{name.upper()}:[/cyan] "
+        + (
+            f"{score} ({(score - DND_ABILITY_BASE) // DND_MODIFIER_DIVISOR:+d})"
+            if isinstance(score, int)
+            else score.special
+        )
+        for name, score in creature.ability_scores().items()
+    )
 
     console.print(
         Panel(abilities.strip(), title="💪 Ability Scores", border_style="green")

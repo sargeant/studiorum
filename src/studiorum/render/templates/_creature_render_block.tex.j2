@@ -209,10 +209,15 @@
     armor-class = {<# creature | processed_ac_text | safe #>},
     hit-points = {<# creature.get_hp_text() | entries #>},
     speed = {<# creature.get_speed_text() #>},
-    initiative = <@ if creature.get_initiative_modifier() >= 0 @>+<@ endif @><# creature.get_initiative_modifier() #>
+    initiative = <@ if creature.get_initiative_modifier() is none @>{---}<@ elif creature.get_initiative_modifier() >= 0 @>+<@ endif @><# creature.get_initiative_modifier() if creature.get_initiative_modifier() is not none else '' #>
 ]
 <#-- Check if using modern statblock format --#>
 <@ set is_modern = rendering_context.style.statblock == '2024' @>
+<@ if creature.get_ability_lines() @>
+<@ for line in creature.get_ability_lines() @>
+\par\noindent\ignorespaces <# line | entries #>\par
+<@ endfor @>
+<@ else @>
 \DndMonsterAbilityScores[
     str = <# creature.strength #>,
     dex = <# creature.dexterity #>,
@@ -228,6 +233,7 @@
 <@ endif @><@ if creature.get_save_value_with_level('cha', creature_level) is not none @>    cha save = <@ if creature.get_save_value_with_level('cha', creature_level) >= 0 @>+<@ endif @><# creature.get_save_value_with_level('cha', creature_level) #>
 <@ endif @><@ endif @>
 ]
+<@ endif @>
 
 <#-- Only show DndMonsterDetails if there's something to show (excluding saves in modern format) --#>
 <@ if (not is_modern and creature.get_formatted_saving_throws()) or creature.get_formatted_skills() or creature.get_formatted_resistances() or creature.get_formatted_immunities() or creature.get_formatted_vulnerabilities() or creature.get_formatted_condition_immunities() or creature.get_formatted_senses() or creature.get_formatted_languages() @>
@@ -235,7 +241,7 @@
 <#-- Only include saving-throws in classic format --#>
 <@ if not is_modern and creature.get_formatted_saving_throws() @>    saving-throws = {<# creature.get_formatted_saving_throws() #>},
 <@ endif @>
-<@ if creature.get_formatted_skills() @>    skills = {<# creature.get_formatted_skills() #>},
+<@ if creature.get_formatted_skills() @>    skills = {<# creature.get_formatted_skills() | entries #>},
 <@ endif @>
 <@ if creature.get_formatted_resistances() @>    damage-resistances = {<# creature.get_formatted_resistances() #>},
 <@ endif @>

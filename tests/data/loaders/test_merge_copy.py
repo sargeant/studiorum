@@ -249,3 +249,31 @@ def test_items_are_keyed_by_inherited_source_and_deities_by_pantheon() -> None:
     assert resolve_copies({"item": items, "deity": deities}) == []
     assert items[1]["weight"] == 1
     assert deities[2]["title"] == "Allfather"
+
+
+def test_subclass_fluff_is_found_by_its_class() -> None:
+    cleric = {
+        "name": "Light Domain",
+        "shortName": "Light",
+        "source": "XYZ",
+        "className": "Cleric",
+        "classSource": "PHB",
+        "entries": ["Bright."],
+    }
+    priest = {
+        "name": "Light Domain",
+        "shortName": "Light",
+        "source": "XYZ",
+        "className": "Priest",
+        "classSource": "XYZ",
+        "_copy": {
+            "name": "Light Domain",
+            "shortName": "Light",
+            "source": "XYZ",
+            "className": "Cleric",
+            "classSource": "PHB",
+        },
+    }
+
+    assert resolve_copies({"subclassFluff": [cleric, priest]}) == []
+    assert priest["entries"] == ["Bright."]

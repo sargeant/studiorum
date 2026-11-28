@@ -1,6 +1,7 @@
 """Creature data models."""
 
-from typing import TYPE_CHECKING, Any, cast
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Annotated, Any, cast
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -163,6 +164,7 @@ class CreatureType(BaseModel):
     tags: list[str | CreatureTypeDict] | None = Field(
         None, description="Additional tags"
     )
+    type_hidden: bool = Field(False, alias="typeHidden")
 
     @classmethod
     def model_validate(
@@ -309,6 +311,30 @@ class Spellcasting(BaseModel):
     )
 
 
+class SpecialScore(BaseModel):
+    """An ability score given as text, such as a form that uses its druid's scores."""
+
+    special: str
+
+
+AbilityScore = Annotated[int, Field(ge=1, le=30)] | SpecialScore
+
+ABILITIES = ("str", "dex", "con", "int", "wis", "cha")
+
+
+def special_scores(data: Mapping[str, Any]) -> list[tuple[list[str], str]]:
+    """Abilities grouped by the text that stands in for their score, in 5etools' order.
+
+    ``Renderer.monster.getAbilityScoresRenderableEntriesMeta``.
+    """
+    by_text: dict[str, list[str]] = {}
+    for ability in ABILITIES:
+        score = data.get(ability)
+        if isinstance(score, Mapping) and isinstance(score.get("special"), str):
+            by_text.setdefault(score["special"], []).append(ability)
+    return [(abilities, text) for text, abilities in by_text.items()]
+
+
 class Creature(BaseContent):
     """Represents a 5e creature/monster."""
 
@@ -326,12 +352,12 @@ class Creature(BaseContent):
     speed: Speed = Field(..., description="Movement speeds")
 
     # Ability scores
-    strength: int = Field(..., ge=1, le=30, alias="str")
-    dexterity: int = Field(..., ge=1, le=30, alias="dex")
-    constitution: int = Field(..., ge=1, le=30, alias="con")
-    intelligence: int = Field(..., ge=1, le=30, alias="int")
-    wisdom: int = Field(..., ge=1, le=30, alias="wis")
-    charisma: int = Field(..., ge=1, le=30, alias="cha")
+    strength: AbilityScore = Field(..., alias="str")
+    dexterity: AbilityScore = Field(..., alias="dex")
+    constitution: AbilityScore = Field(..., alias="con")
+    intelligence: AbilityScore = Field(..., alias="int")
+    wisdom: AbilityScore = Field(..., alias="wis")
+    charisma: AbilityScore = Field(..., alias="cha")
 
     # Optional attributes
     save: dict[str, str] | None = Field(None, description="Saving throw bonuses")
@@ -536,6 +562,43 @@ class Creature(BaseContent):
         """Calculate ability modifier from score."""
         return (ability_score - 10) // 2
 
+    def ability_scores(self) -> dict[str, AbilityScore]:
+        """Each score by its 5etools abbreviation."""
+        return {
+            "str": self.strength,
+            "dex": self.dexterity,
+            "con": self.constitution,
+            "int": self.intelligence,
+            "wis": self.wisdom,
+            "cha": self.charisma,
+        }
+
+    def get_ability_lines(self) -> list[str]:
+        """The scores as 5etools markup lines, for a creature with a special score.
+
+        Empty when every score is a number, which the ability table shows.
+        """
+        scores = self.ability_scores()
+        special = special_scores(
+            {
+                a: s.model_dump()
+                for a, s in scores.items()
+                if isinstance(s, SpecialScore)
+            }
+        )
+        if not special:
+            return []
+        lines = [
+            f"{{@b {a.upper()}}} {s} ({self.get_ability_modifier(s):+d})"
+            for a, s in scores.items()
+            if isinstance(s, int)
+        ]
+        lines += [
+            f"{{@b {', '.join(a.upper() for a in abilities)}}} {text}"
+            for abilities, text in special
+        ]
+        return lines
+
     def get_size_type_alignment(self) -> str:
         """Get formatted size, type, and alignment text with 5etools compatibility."""
         # Process size abbreviations to full names
@@ -543,6 +606,8 @@ class Creature(BaseContent):
         type_text = str(self.type)
         alignment_text = self._get_alignment_text()
 
+        if isinstance(self.type, CreatureType) and self.type.type_hidden:
+            return f"{size_text} {alignment_text}" if self.alignment else size_text
         return f"{size_text} {type_text}, {alignment_text}"
 
     def _get_size_text(self) -> str:
@@ -666,8 +731,8 @@ class Creature(BaseContent):
         """Get formatted speed text."""
         return str(self.speed)
 
-    def get_initiative_modifier(self) -> int:
-        """Get initiative modifier for display.
+    def get_initiative_modifier(self) -> int | None:
+        """Get initiative modifier for display, or None when 5etools shows none.
 
         Defaults to the Dexterity modifier, but if 5etools 2024 data provides
         an `initiative` field with proficiency scaling (e.g.,
@@ -676,7 +741,11 @@ class Creature(BaseContent):
         """
 
         # Base from Dexterity modifier
-        base = self.get_ability_modifier(self.dexterity)
+        base = (
+            self.get_ability_modifier(self.dexterity)
+            if isinstance(self.dexterity, int)
+            else None
+        )
 
         init_data = getattr(self, "initiative", None)
         if init_data is None:
@@ -747,7 +816,7 @@ class Creature(BaseContent):
         if isinstance(init_data, dict):
             prof_mult = init_data.get("proficiency")
             try:
-                if prof_mult is not None:
+                if prof_mult is not None and base is not None:
                     pm = int(prof_mult)
                     pb = _proficiency_bonus_from_cr(self.cr)
                     return base + pm * pb
@@ -931,7 +1000,9 @@ class Creature(BaseContent):
             formatted_skill = formatted_skill.strip().title()
 
             # Handle both string ("+5") and integer (5) format
-            if isinstance(bonus, str):
+            if skill_name == "special" and isinstance(bonus, str):
+                skill_parts.append(bonus)
+            elif isinstance(bonus, str):
                 skill_parts.append(f"{formatted_skill} {bonus}")
             elif isinstance(bonus, int | float):
                 numeric_bonus = cast(int | float, bonus)

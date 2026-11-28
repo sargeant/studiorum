@@ -1208,6 +1208,7 @@ KEYS: dict[str, KeyFunction] = {
     "deity": _fields("name", "pantheon", "source"),
     "subrace": _subrace_key,
     "subclass": _subclass_key,
+    "subclassFluff": _subclass_key,
     "classFeature": _fields("name", "className", "classSource", "level", "source"),
     "subclassFeature": _fields(
         "name",
