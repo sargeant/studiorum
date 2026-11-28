@@ -387,3 +387,28 @@ def test_a_creature_without_languages_shows_a_dash() -> None:
     ooze = {"name": "Ooze", "source": "HB", "size": ["L"], "type": "ooze"}
 
     assert "**Languages** —" in to_markdown("creature", ooze)
+
+
+def test_a_creature_with_special_scores_shows_their_text_grouped() -> None:
+    form = {
+        "name": "Cat Form",
+        "source": "HB",
+        "size": ["M"],
+        "type": {"type": "special", "typeHidden": True},
+        "str": {"special": "Equal to your Wisdom score."},
+        "dex": {"special": "Equal to your Wisdom score."},
+        "con": 12,
+        "int": {"special": "Unchanged."},
+        "wis": {"special": "Unchanged."},
+        "cha": {"special": "Unchanged."},
+        "skill": {"special": "You have proficiency in {@skill Stealth|XPHB}."},
+    }
+
+    text = to_markdown("creature", form)
+
+    assert "*Medium*" in text
+    assert "| CON |\n|---|\n| 12 (+1) |" in text
+    assert "**STR, DEX** Equal to your Wisdom score." in text
+    assert "**INT, WIS, CHA** Unchanged." in text
+    assert "**Skills** You have proficiency in Stealth." in text
+    assert "Initiative" not in text

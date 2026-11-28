@@ -123,6 +123,7 @@
         'human',
       ]),
       'type': 'humanoid',
+      'type_hidden': False,
     }),
     'vulnerable': None,
     'wisdom': 11,

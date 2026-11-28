@@ -9,6 +9,7 @@ from typing import Any
 from studiorum.data import encounter
 from studiorum.data.loaders import item_types
 from studiorum.data.models.content import BaseContent
+from studiorum.data.models.creatures import special_scores
 from studiorum.data.models.items import variation_entries
 from studiorum.data.text.parser import feat_category
 from studiorum.data.text.prerequisites import prerequisite_entry
@@ -199,19 +200,28 @@ def _speed(speed: Any) -> str:
 
 
 def _abilities(data: Raw) -> str:
-    scores = [data.get(a) for a in _ABILITIES]
-    if not all(isinstance(s, int) for s in scores):
+    numeric = {a: data[a] for a in _ABILITIES if isinstance(data.get(a), int)}
+    special = [
+        f"**{', '.join(a.upper() for a in abilities)}** {strip_tags(text)}"
+        for abilities, text in special_scores(data)
+    ]
+    if len(numeric) + sum(len(a) for a, _ in special_scores(data)) < len(_ABILITIES):
         return ""
-    cells = [f"{s} ({(s - 10) // 2:+d})" for s in scores if isinstance(s, int)]
-    header = " | ".join(a.upper() for a in _ABILITIES)
-    return f"| {header} |\n|{'---|' * 6}\n| {' | '.join(cells)} |"
+    cells = [f"{s} ({(s - 10) // 2:+d})" for s in numeric.values()]
+    header = " | ".join(a.upper() for a in numeric)
+    table = (
+        f"| {header} |\n|{'---|' * len(numeric)}\n| {' | '.join(cells)} |"
+        if numeric
+        else ""
+    )
+    return "\n\n".join(p for p in (table, *special) if p)
 
 
 def _bonuses(values: Any, names: dict[str, str] | None = None) -> str:
     if not isinstance(values, dict):
         return ""
     return ", ".join(
-        f"{(names or {}).get(k, k.title())} {v}"
+        strip_tags(v) if k == "special" else f"{(names or {}).get(k, k.title())} {v}"
         for k, v in values.items()
         if isinstance(v, str)
     )
@@ -300,7 +310,16 @@ def _spellcasting(blocks: Any) -> list[Raw]:
 
 def _creature(data: Raw, _: str) -> list[str]:
     size = " or ".join(_SIZES.get(str(s), str(s)) for s in data.get("size", []))
-    kind = f"*{size} {_creature_type(data.get('type'))}, {_alignment(data.get('alignment'))}*"
+    hidden = isinstance(data.get("type"), dict) and data["type"].get("typeHidden")
+    type_alignment = ", ".join(
+        p
+        for p in (
+            "" if hidden else _creature_type(data.get("type")),
+            _alignment(data.get("alignment")),
+        )
+        if p
+    )
+    kind = f"*{' '.join(p for p in (size, type_alignment) if p)}*"
     hp = data.get("hp") or {}
     hp_text = (
         hp.get("special") or f"{hp.get('average')} ({hp.get('formula')})" if hp else ""

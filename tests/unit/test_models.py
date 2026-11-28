@@ -94,6 +94,32 @@ class TestCreature:
         assert creature.strength == 30
         assert creature.get_ability_modifier(30) == 10
 
+    def test_special_scores_become_lines(self, sample_creature_data: Any) -> None:
+        """A score given as text loads, and takes the ability table's place."""
+        wisdom = {"special": "Equal to your Wisdom score."}
+        data = sample_creature_data | {
+            "type": {"type": "special", "typeHidden": True},
+            "alignment": None,
+            "str": wisdom,
+            "dex": wisdom,
+        }
+
+        creature = Creature.model_validate(data)
+
+        assert creature.get_ability_lines() == [
+            "{@b CON} 29 (+9)",
+            "{@b INT} 18 (+4)",
+            "{@b WIS} 15 (+2)",
+            "{@b CHA} 23 (+6)",
+            "{@b STR, DEX} Equal to your Wisdom score.",
+        ]
+        assert creature.get_initiative_modifier() is None
+        assert creature.get_size_type_alignment() == "Gargantuan"
+
+    def test_numeric_scores_have_no_lines(self, sample_creature: Any) -> None:
+        assert sample_creature.get_ability_lines() == []
+        assert sample_creature.get_initiative_modifier() == 0
+
     def test_ability_modifier_calculation(self, sample_creature: Any) -> None:
         """Test ability modifier calculation."""
         assert sample_creature.get_ability_modifier(10) == 0
