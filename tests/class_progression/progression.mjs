@@ -45,6 +45,7 @@ const index = JSON.parse(fs.readFileSync("data/class/index.json", "utf-8"));
 for (const file of Object.values(index)) {
 	const data = JSON.parse(fs.readFileSync(path.join("data/class", file), "utf-8"));
 	for (const cls of data.class || []) {
+		if (cls._copy) continue; // read unresolved, so a copied class has no table here
 		const groups = cls.classTableGroups || [];
 		out.push(table(cls, groups, null));
 		for (const sc of data.subclass || []) {
