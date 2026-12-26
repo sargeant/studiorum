@@ -127,10 +127,16 @@ lint-imports: uv
 # PYSEC-2026-2447 (CVE-2025-69872): diskcache pickles by default, so anyone who
 # can write to the local cache directory could run code. No fixed release; the
 # pickled content cache is due to be removed.
+# orjson, no fixed release: the package only parses 5etools and homebrew files.
+# PYSEC-2026-4403: crafted keys can collide, which only a homebrew file could do.
+# PYSEC-2026-4405: needs a released memoryview; only bytes are passed.
+# PYSEC-2026-4406: is in dumps(), which only tests and scripts call.
+# CVE-2026-137940: Pillow's ImageMath, which nothing here uses. Fixed in 13.1.0,
+# not yet released.
 # --skip-editable leaves out studiorum itself, which PyPI doesn't have.
 # The script falls back from PyPI's vulnerability service to OSV.
 pip-audit: uv
-	@$(SCRIPTS_DIR)/pip-audit.sh --desc=off --skip-editable --ignore-vuln GHSA-4xh5-x5gv-qwph --ignore-vuln PYSEC-2026-2447
+	@$(SCRIPTS_DIR)/pip-audit.sh --desc=off --skip-editable --ignore-vuln GHSA-4xh5-x5gv-qwph --ignore-vuln PYSEC-2026-2447 --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406 --ignore-vuln CVE-2026-137940
 
 ## Static security analysis
 bandit: uv
