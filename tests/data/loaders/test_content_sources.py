@@ -793,3 +793,21 @@ Dragon Turtle"""
         assert isinstance(source, NameListFileSource)
         assert source.file_path == test_file
         assert source.content_type == ContentType.SPELL
+
+
+@pytest.mark.parametrize(
+    ("content_type", "text_prop"),
+    [(ContentType.ADVENTURE, "adventureData"), (ContentType.BOOK, "bookData")],
+)
+def test_a_5etools_content_file_loads_its_chapters(
+    tmp_path: Path, content_type: ContentType, text_prop: str
+) -> None:
+    chapter = {"type": "section", "name": "One", "entries": ["It begins."]}
+    path = tmp_path / "text.json"
+    path.write_text(
+        json.dumps({text_prop: [{"id": "TT", "source": "TT", "data": [chapter]}]})
+    )
+
+    (found,) = FileContentSource(path, content_type).load()
+
+    assert [c.entries for c in found.contents] == [["It begins."]]  # type: ignore[attr-defined]

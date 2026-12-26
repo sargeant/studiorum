@@ -16,7 +16,8 @@ await import(path.join(root, "js/parser.js"));
 await import(path.join(root, "js/utils.js"));
 await import(path.join(root, "js/render.js"));
 await import(path.join(root, "js/render-dice.js"));
-globalThis.VetoolsConfig = {get: () => "classic"};
+// Classic style; every other setting off, such as metric units
+globalThis.VetoolsConfig = {get: (group, key) => key === "style" ? "classic" : null};
 // utils-ui.js needs a DOM; this is its intToBonus
 globalThis.UiUtil = {intToBonus: (int, {isPretty = false} = {}) => `${int >= 0 ? "+" : int < 0 ? (isPretty ? "\u2212" : "-") : ""}${Math.abs(int)}`};
 // No prerelease or homebrew content

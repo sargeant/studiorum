@@ -9,7 +9,28 @@ from __future__ import annotations
 
 from typing import Any
 
+from studiorum.data.models.content import ContentType
+
+# Text sits under these in 5etools' content files (since v2.37.0) and in homebrew
+TEXT_PROPS = {"adventureData": ContentType.ADVENTURE, "bookData": ContentType.BOOK}
 _BOOK_KEYS = ("published", "group", "isbn", "image", "tags")
+
+
+def content_text(
+    data: dict[str, Any], content_type: ContentType, content_id: str | None = None
+) -> dict[str, Any]:
+    """A content file's ``{"data": [...]}``, taken out of its prop if it has one.
+
+    With an id, the text with that id; without, the first.
+    """
+    for prop, text_type in TEXT_PROPS.items():
+        if text_type is not content_type or prop not in data:
+            continue
+        for text in data[prop]:
+            if content_id is None or str(text.get("id")).lower() == content_id.lower():
+                return dict(text)
+        return {}
+    return data
 
 
 def merge_metadata_content(

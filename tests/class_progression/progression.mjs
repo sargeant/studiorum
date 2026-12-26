@@ -16,7 +16,8 @@ await import(path.join(root, "js/parser.js"));
 await import(path.join(root, "js/utils.js"));
 await import(path.join(root, "js/render.js"));
 await import(path.join(root, "js/render-dice.js"));
-globalThis.VetoolsConfig = {get: () => "classic"};
+// Classic style; every other setting off, such as metric units
+globalThis.VetoolsConfig = {get: (group, key) => key === "style" ? "classic" : null};
 
 const text = html => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, "\"").replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 const render = value => text(Renderer.get().render(value));
