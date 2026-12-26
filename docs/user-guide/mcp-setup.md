@@ -56,7 +56,7 @@ A container image or other deployment can rely on these, and a change to any of 
 - Environment variables: `STUDIORUM_<SECTION>__<KEY>` overrides a configuration key, such as `STUDIORUM_LOGGING__LEVEL=INFO`; `STUDIORUM_PROGRESS=false` turns off progress bars; `STUDIORUM_CACHE_DIR` sets the cache directory (else the platform's user cache directory, under `XDG_CACHE_HOME` on Linux); `STUDIORUM_TELEMETRY=true` with `LOGFIRE_TOKEN` also sends logs to Logfire.
 - Logs: one JSON object per line on stderr (see [Configuration](configuration.md#logging-configuration)). At INFO each MCP request is one line with `method`, `tool`, `status` (`ok`, `error` for a bad call, `failed` for a crash), `duration_ms`, `session` and `client_ip`.
 
-`make mcp-smoke` starts the server over HTTP with your configuration, checks `/healthz` and calls three tools; `uv run python scripts/mcp_smoke.py --url URL` checks one already running.
+`make mcp-smoke` starts the server over HTTP with your configuration, checks `/healthz` and calls five tools; `uv run python scripts/mcp_smoke.py --url URL` checks one already running.
 
 ## Tools
 

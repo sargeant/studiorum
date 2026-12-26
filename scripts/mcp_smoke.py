@@ -74,6 +74,18 @@ async def _smoke(url: str) -> None:
         found: dict[str, Any] = spells.structured_content or {}
         _check(found.get("total", 0) > 0, "search_spells: wizard spells of level 3")
 
+        contents = await client.call_tool(
+            "get_table_of_contents", {"publication": "LMoP"}
+        )
+        sections = (contents.structured_content or {}).get("sections", [])
+        _check(len(sections) > 1, f"get_table_of_contents: LMoP, {len(sections)}")
+
+        section = await client.call_tool(
+            "read_section", {"publication": "LMoP", "section_id": sections[1]["id"]}
+        )
+        text = (section.structured_content or {}).get("text", "")
+        _check(len(text) > 1000, f"read_section: LMoP, {len(text)} characters")
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
