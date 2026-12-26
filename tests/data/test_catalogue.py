@@ -160,6 +160,49 @@ def test_adventure_text_loads_when_asked_for(tmp_path: Path) -> None:
     assert catalogue.get_all_by_type(ContentType.ADVENTURE) == [found]
 
 
+@pytest.mark.parametrize(
+    ("content_type", "text_prop"),
+    [(ContentType.ADVENTURE, "adventureData"), (ContentType.BOOK, "bookData")],
+)
+def test_text_loads_from_a_content_file_that_names_its_prop(
+    tmp_path: Path, content_type: ContentType, text_prop: str
+) -> None:
+    kind = content_type.value
+    metadata = {
+        "name": "The Test",
+        "id": "TT",
+        "source": "TT",
+        "author": "A. Tester",
+        "contents": [{"name": "Chapter 1"}],
+    }
+    _write(tmp_path / f"{kind}s.json", {kind: [metadata]})
+    chapter = {"type": "section", "name": "Chapter 1", "entries": ["It begins."]}
+    text = {text_prop: [{"id": "TT", "source": "TT", "data": [chapter]}]}
+    _write(tmp_path / f"{kind}/{kind}-tt.json", text)
+
+    found = _load(tmp_path).find(content_type, "The Test")
+
+    assert found.contents[0].entries == ["It begins."]  # type: ignore[union-attr]
+
+
+def test_a_content_file_without_chapters_is_logged(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    metadata = {
+        "name": "The Test",
+        "id": "TT",
+        "source": "TT",
+        "contents": [{"name": "Chapter 1"}],
+    }
+    _write(tmp_path / "adventures.json", {"adventure": [metadata]})
+    _write(tmp_path / "adventure/adventure-tt.json", {"somethingNew": []})
+
+    found = _load(tmp_path).find(ContentType.ADVENTURE, "The Test")
+
+    assert found is not None
+    assert "No chapters in the text of adventure TT" in caplog.text
+
+
 def test_homebrew_adventure_text_loads_from_adventure_data(tmp_path: Path) -> None:
     brew = _write(
         tmp_path / "brew.json",

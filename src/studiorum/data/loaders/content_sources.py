@@ -17,6 +17,7 @@ from typing import Any, Protocol
 
 from pydantic import BaseModel, Field, ValidationError
 
+from studiorum.data.loaders.dual_file import content_text
 from studiorum.data.models.content import BaseContent, ContentType
 from studiorum.data.models.content_models import create_content
 
@@ -194,7 +195,7 @@ class FileContentSource(BaseContentSource):
                 and isinstance(data, dict)
             ):
                 # Treat the entire data as a book object
-                book_data = dict(data)
+                book_data = dict(content_text(data, self.content_type))
 
                 # Add default name and source if missing (for backward compatibility)
                 if "name" not in book_data:
@@ -219,7 +220,7 @@ class FileContentSource(BaseContentSource):
                 and isinstance(data, dict)
             ):
                 # Treat the entire data as an adventure object
-                adventure_data = dict(data)
+                adventure_data = dict(content_text(data, self.content_type))
 
                 # Add default name and source if missing (for backward compatibility)
                 if "name" not in adventure_data:

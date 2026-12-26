@@ -20,7 +20,11 @@ from studiorum.config import get_app_config
 from studiorum.data.interfaces import DeepIndexable
 from studiorum.data.loaders import item_types, magic_variants, subraces
 from studiorum.data.loaders.data_dir import DataSet, read_json
-from studiorum.data.loaders.dual_file import merge_metadata_content
+from studiorum.data.loaders.dual_file import (
+    TEXT_PROPS,
+    content_text,
+    merge_metadata_content,
+)
 from studiorum.data.loaders.merge_copy import resolve_copies
 from studiorum.data.models.content import BaseContent, ContentType, Reprint
 from studiorum.data.models.content_models import (
@@ -42,8 +46,6 @@ logger = get_logger(__name__)
 _DUAL_FILE_TYPES = {ContentType.ADVENTURE, ContentType.BOOK}
 # Read so copies and item types resolve, but not indexed
 _SUPPORT_PROPS = ("itemType",)
-# Homebrew keeps adventure and book text inline under these props
-_HOMEBREW_TEXT = {"adventureData": ContentType.ADVENTURE, "bookData": ContentType.BOOK}
 
 Raw = dict[str, Any]
 
@@ -161,10 +163,10 @@ class Catalogue:
         for prop, entities in data.items():
             if not isinstance(entities, list):
                 continue
-            if prop in _HOMEBREW_TEXT:
+            if prop in TEXT_PROPS:
                 for text in entities:
                     if isinstance(text, dict) and isinstance(text.get("id"), str):
-                        key = (_HOMEBREW_TEXT[prop], text["id"].lower())
+                        key = (TEXT_PROPS[prop], text["id"].lower())
                         self._homebrew_text.setdefault(key, text)
             elif prop in PROP_TYPES or prop in _SUPPORT_PROPS:
                 for entity in entities:
@@ -255,11 +257,20 @@ class Catalogue:
             return content
 
         path = self.data.content_file(content_type, content_id)
-        text = read_json(path) if path else self._homebrew_text.get(key)
+        text = (
+            content_text(read_json(path), content_type, content_id)
+            if path
+            else self._homebrew_text.get(key)
+        )
         self._hydrated.add(key)
         if text is None:
             logger.debug(f"No text found for {content_type.value} {content_id}")
             return content
+        if not text.get("data"):
+            logger.warning(
+                f"No chapters in the text of {content_type.value} {content_id}"
+                + (f" ({path})" if path else "")
+            )
         try:
             merged = create_content(
                 merge_metadata_content(content.model_dump(), text), content_type
