@@ -1,0 +1,39 @@
+name: Security audit
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 19 * * 0'  # Monday morning in New Zealand
+  pull_request:
+    branches: [ main, develop ]
+    paths:
+      - uv.lock
+      - pyproject.toml
+      - scripts/pip-audit.sh
+      - scripts/pip-audit-ignore.txt
+      - .github/workflows/security-audit.yml
+
+permissions:
+  contents: read
+
+jobs:
+  pip-audit:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        # Scheduled runs start from main; audit what is deployed
+        ref: ${{ github.event_name == 'schedule' && 'develop' || '' }}
+
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v3
+      with:
+        version: "latest"
+
+    - name: Set up Python
+      run: uv python install 3.12
+
+    - name: Audit dependencies
+      run: make pip-audit
