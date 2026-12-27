@@ -1,0 +1,14 @@
+# Advisories scripts/pip-audit.sh ignores: ID, review date, reason.
+# The audit fails once a review date passes. Then remove the line if there is a
+# fixed release, or check the reason still holds and set a new date.
+
+# diskcache pickles by default, so anyone who can write to the local cache directory could run code
+PYSEC-2026-2447  2027-03-31  No fixed release; the pickled content cache is due to be removed
+
+# orjson: the package only parses 5etools and homebrew files with it
+PYSEC-2026-4403  2027-01-31  No fixed release; only a crafted homebrew file could make keys collide
+PYSEC-2026-4405  2027-01-31  No fixed release; needs a released memoryview, and only bytes are passed
+PYSEC-2026-4406  2027-01-31  No fixed release; the bug is in dumps(), which only tests and scripts call
+
+# Pillow
+CVE-2026-137940  2027-01-31  Fixed in 13.1.0, not yet released; the bug is in ImageMath, which nothing here uses
